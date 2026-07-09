@@ -8,6 +8,9 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
+  <!-- SheetJS Spreadsheet Parser CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
   <!-- Google Fonts: Poppins (Sans-serif) and Playfair/Times (Serif accents) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -504,6 +507,10 @@
 
         <!-- Right actions -->
         <div class="flex flex-wrap gap-2 items-center w-full md:w-auto justify-end">
+          <button onclick="openImportExcelModal()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            Import Excel
+          </button>
           <button onclick="syncAdminWithGoogleSheets()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" /></svg>
             Fetch Sheet Rows
@@ -581,6 +588,89 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- EXCEL IMPORT DIALOG MODAL -->
+  <div id="import-excel-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-55 animate-fade-in">
+    <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-100 relative flex flex-col max-h-[90vh]">
+      <button onclick="closeImportExcelModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors p-1.5 hover:bg-slate-50 rounded-lg">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+
+      <div class="p-6 md:p-8 flex-1 overflow-y-auto custom-scrollbar space-y-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-violet-50 text-violet-600 rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m-9 1V4a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Import Student Data from Excel</h3>
+            <p class="text-xs text-slate-400">Add multiple registered candidates directly from an Excel sheet or CSV.</p>
+          </div>
+        </div>
+
+        <!-- Download Template & Guideline Banner -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h5 class="text-xs font-bold text-slate-700">Need a format guide?</h5>
+            <p class="text-[10px] text-slate-400 leading-relaxed">Download our pre-structured Excel template to ensure perfect column matching.</p>
+          </div>
+          <button onclick="downloadExcelTemplate()" class="px-3.5 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            Download Template
+          </button>
+        </div>
+
+        <!-- File Upload Zone (Supports click & Drag-and-Drop) -->
+        <div id="import-drag-zone" class="border-2 border-dashed border-slate-200 hover:border-violet-400 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 hover:bg-violet-50/10 flex flex-col items-center justify-center gap-3">
+          <input type="file" id="excel-file-input" class="hidden" accept=".xlsx, .xls, .csv" onchange="handleExcelImportFile(this.files)">
+          <div class="w-12 h-12 bg-white text-slate-400 rounded-full flex items-center justify-center shadow-xs border border-slate-100" id="upload-icon-container">
+            <svg class="w-6 h-6 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+          </div>
+          <div class="space-y-1">
+            <p class="text-xs font-bold text-slate-700">Drag & Drop your file here, or <span class="text-violet-600">browse files</span></p>
+            <p class="text-[10px] text-slate-400">Supports Excel (.xlsx, .xls) and CSV files.</p>
+          </div>
+        </div>
+
+        <!-- Dynamic Preview Area (Hidden by default, shown when data is loaded) -->
+        <div id="import-preview-section" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Parsed Candidates (<span id="parsed-count">0</span>)</h4>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-bold" id="valid-count-badge">0 Valid</span>
+          </div>
+
+          <div class="border border-slate-100 rounded-xl overflow-hidden max-h-[220px] overflow-y-auto custom-scrollbar">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0">
+                <tr>
+                  <th class="px-4 py-2.5">Candidate Name</th>
+                  <th class="px-4 py-2.5">Contact Info</th>
+                  <th class="px-4 py-2.5">Location (PIN)</th>
+                  <th class="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-body" class="divide-y divide-slate-100">
+                <!-- Dynamically populated from JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Feedback Alert Box -->
+        <div id="import-feedback-alert" class="hidden p-3.5 rounded-2xl text-xs font-semibold"></div>
+
+      </div>
+
+      <div class="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeImportExcelModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-bold rounded-xl transition-all cursor-pointer">
+          Cancel
+        </button>
+        <button id="import-confirm-btn" disabled onclick="confirmExcelImport()" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm opacity-50 cursor-not-allowed">
+          Import and Save Candidates
+        </button>
       </div>
     </div>
   </div>
@@ -1326,6 +1416,350 @@
       await validateDatabaseConnection();
       renderAdminTable();
       recalculateAdminStats();
+    }
+
+    // ==========================================
+    // ============ EXCEL IMPORT LOGIC ==========
+    // ==========================================
+
+    let tempImportedStudents = [];
+
+    function openImportExcelModal() {
+      tempImportedStudents = [];
+      document.getElementById('excel-file-input').value = '';
+      document.getElementById('import-preview-section').classList.add('hidden');
+      document.getElementById('import-feedback-alert').classList.add('hidden');
+      
+      const confirmBtn = document.getElementById('import-confirm-btn');
+      confirmBtn.disabled = true;
+      confirmBtn.className = "px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm opacity-50 cursor-not-allowed";
+      
+      document.getElementById('import-excel-modal').classList.remove('hidden');
+      
+      // Initialize drag-drop handlers once
+      setupImportDragDrop();
+    }
+
+    function closeImportExcelModal() {
+      document.getElementById('import-excel-modal').classList.add('hidden');
+    }
+
+    let dragDropSetupDone = false;
+    function setupImportDragDrop() {
+      if (dragDropSetupDone) return;
+      const zone = document.getElementById('import-drag-zone');
+      if (!zone) return;
+
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        zone.addEventListener(eventName, (e) => e.preventDefault(), false);
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        zone.addEventListener(eventName, () => {
+          zone.classList.add('border-violet-500', 'bg-violet-50/20');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        zone.addEventListener(eventName, () => {
+          zone.classList.remove('border-violet-500', 'bg-violet-50/20');
+        }, false);
+      });
+
+      zone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          handleExcelImportFile(dt.files);
+        }
+      }, false);
+
+      zone.addEventListener('click', () => {
+        document.getElementById('excel-file-input').click();
+      });
+
+      dragDropSetupDone = true;
+    }
+
+    function handleExcelImportFile(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      
+      // Validate file extension
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+        showImportAlert("Invalid file format. Please upload an Excel (.xlsx, .xls) or CSV file.", "error");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rawJson = XLSX.utils.sheet_to_json(worksheet);
+
+          if (!rawJson || rawJson.length === 0) {
+            showImportAlert("The uploaded file does not contain any data rows.", "error");
+            return;
+          }
+
+          processExcelRows(rawJson);
+        } catch (err) {
+          showImportAlert("Error reading spreadsheet. Make sure the file is not password protected or corrupted.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function processExcelRows(rows) {
+      tempImportedStudents = [];
+      let duplicateCount = 0;
+      let invalidCount = 0;
+
+      rows.forEach(row => {
+        let firstName = '';
+        let lastName = '';
+        let email = '';
+        let phone = '';
+        let pincode = '';
+        let city = '';
+        let status = 'Pending';
+
+        // Search keys for headers case-insensitively and space-insensitively
+        Object.keys(row).forEach(k => {
+          const cleanKey = k.toLowerCase().trim().replace(/[\s_\-]/g, '');
+          const val = String(row[k] || '').trim();
+
+          if (cleanKey === 'firstname' || cleanKey === 'first' || cleanKey === 'name') {
+            if (cleanKey === 'name' && !firstName) {
+              const parts = val.split(/\s+/);
+              firstName = parts[0] || '';
+              lastName = parts.slice(1).join(' ') || '';
+            } else {
+              firstName = val;
+            }
+          } else if (cleanKey === 'lastname' || cleanKey === 'last' || cleanKey === 'surname') {
+            lastName = val;
+          } else if (cleanKey === 'email' || cleanKey === 'emailaddress') {
+            email = val;
+          } else if (cleanKey === 'phone' || cleanKey === 'phonenumber' || cleanKey === 'mobile' || cleanKey === 'contact') {
+            phone = val.replace(/\D/g, '');
+          } else if (cleanKey === 'pincode' || cleanKey === 'pin' || cleanKey === 'postal') {
+            pincode = val.replace(/\D/g, '');
+          } else if (cleanKey === 'city' || cleanKey === 'location' || cleanKey === 'village' || cleanKey === 'registeredcity') {
+            city = val;
+          } else if (cleanKey === 'status' || cleanKey === 'approval' || cleanKey === 'applicationstatus') {
+            const lowerStatus = val.toLowerCase();
+            if (lowerStatus.includes('verify') || lowerStatus.includes('approv')) status = 'Approved';
+            else if (lowerStatus.includes('certif')) status = 'Certified';
+            else if (lowerStatus.includes('contact')) status = 'Pending';
+            else status = 'Pending';
+          }
+        });
+
+        // Basic formatting
+        firstName = firstName.toUpperCase();
+        lastName = lastName.toUpperCase();
+        
+        // Minimal validation requirements: Name & 10-digit Phone must be present
+        if (!firstName || !phone || phone.length < 10) {
+          invalidCount++;
+          return;
+        }
+
+        // Format phone to last 10 digits
+        phone = phone.slice(-10);
+
+        // Check if phone already exists in local database or is duplicate inside current sheet
+        const isDuplicateLocal = studentsList.some(s => s.phone === phone);
+        const isDuplicateTemp = tempImportedStudents.some(s => s.phone === phone);
+
+        if (isDuplicateLocal || isDuplicateTemp) {
+          duplicateCount++;
+          return;
+        }
+
+        tempImportedStudents.push({
+          firstName,
+          lastName,
+          email: email || `${firstName.toLowerCase()}@example.com`,
+          phone,
+          pincode: pincode || '422001',
+          city: city || 'Nashik',
+          status
+        });
+      });
+
+      renderImportPreview(duplicateCount, invalidCount);
+    }
+
+    function renderImportPreview(duplicateCount, invalidCount) {
+      const previewSec = document.getElementById('import-preview-section');
+      const previewBody = document.getElementById('import-preview-body');
+      
+      previewBody.innerHTML = '';
+      
+      if (tempImportedStudents.length === 0) {
+        previewSec.classList.add('hidden');
+        showImportAlert(`No new valid student records found. (${duplicateCount} duplicate phone numbers and ${invalidCount} incomplete rows were ignored).`, "error");
+        
+        const confirmBtn = document.getElementById('import-confirm-btn');
+        confirmBtn.disabled = true;
+        confirmBtn.className = "px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm opacity-50 cursor-not-allowed";
+        return;
+      }
+
+      previewSec.classList.remove('hidden');
+      document.getElementById('parsed-count').textContent = tempImportedStudents.length + duplicateCount + invalidCount;
+      document.getElementById('valid-count-badge').textContent = `${tempImportedStudents.length} Valid`;
+
+      tempImportedStudents.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100 text-[11px]";
+        
+        tr.innerHTML = `
+          <td class="px-4 py-2 font-bold text-slate-800">${s.firstName} ${s.lastName}</td>
+          <td class="px-4 py-2 font-mono text-slate-500">${s.email}<br><span class="text-slate-600 font-bold">${s.phone}</span></td>
+          <td class="px-4 py-2 font-bold text-slate-600">${s.city} (PIN: ${s.pincode})</td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${
+              s.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' :
+              s.status === 'Certified' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'
+            }">${s.status}</span>
+          </td>
+        `;
+        previewBody.appendChild(tr);
+      });
+
+      let alertText = `Successfully parsed ${tempImportedStudents.length} valid row(s).`;
+      if (duplicateCount > 0 || invalidCount > 0) {
+        alertText += ` Ignored ${duplicateCount} duplicate phone number(s) and ${invalidCount} incomplete row(s).`;
+      }
+      showImportAlert(alertText, "success");
+
+      // Enable submit button
+      const confirmBtn = document.getElementById('import-confirm-btn');
+      confirmBtn.disabled = false;
+      confirmBtn.className = "px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer";
+    }
+
+    function showImportAlert(msg, type) {
+      const box = document.getElementById('import-feedback-alert');
+      box.classList.remove('hidden');
+      box.textContent = msg;
+      
+      if (type === 'success') {
+        box.className = "p-3.5 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-100 text-emerald-800";
+      } else {
+        box.className = "p-3.5 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-100 text-rose-800";
+      }
+    }
+
+    async function confirmExcelImport() {
+      if (tempImportedStudents.length === 0) return;
+
+      const confirmBtn = document.getElementById('import-confirm-btn');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Saving Candidates...";
+
+      try {
+        let maxIdNum = 1000;
+        studentsList.forEach(s => {
+          const match = s.id.match(/STU-(\d+)/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            if (num > maxIdNum) maxIdNum = num;
+          }
+        });
+
+        // Map fully formatted records
+        const newRecords = tempImportedStudents.map(s => {
+          maxIdNum++;
+          return {
+            id: `STU-${maxIdNum}`,
+            createdAt: new Date().toISOString(),
+            ...s
+          };
+        });
+
+        if (appConfig.appsScriptUrl && appConfig.isSheetConnected) {
+          // If connected to Cloud Google Sheets, upload them in a batch!
+          try {
+            const response = await fetch(appConfig.appsScriptUrl, {
+              method: 'POST',
+              mode: 'cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'import',
+                students: tempImportedStudents
+              })
+            });
+
+            if (!response.ok) throw new Error();
+            const res = await response.json();
+            
+            if (res.success) {
+              // Successfully imported to sheet, refresh the entire registry
+              await validateDatabaseConnection();
+              alert(`Cloud Database synchronized! Imported ${res.importedCount || newRecords.length} candidate(s).`);
+            } else {
+              // Save locally as fallback if script fails
+              studentsList = newRecords.concat(studentsList);
+              localStorage.setItem('sai_local_students', JSON.stringify(studentsList));
+              alert('Cloud import rejected. Student registrations were saved locally on your browser.');
+            }
+          } catch (e) {
+            // Save locally as fallback
+            studentsList = newRecords.concat(studentsList);
+            localStorage.setItem('sai_local_students', JSON.stringify(studentsList));
+            alert('Cloud connection lost. Student registrations were saved locally on your browser.');
+          }
+        } else {
+          // Save locally
+          studentsList = newRecords.concat(studentsList);
+          localStorage.setItem('sai_local_students', JSON.stringify(studentsList));
+          alert(`Successfully imported ${newRecords.length} candidate(s) to your offline browser database!`);
+        }
+
+        closeImportExcelModal();
+        renderAdminTable();
+        recalculateAdminStats();
+      } catch (err) {
+        alert("An error occurred while saving imported registrations.");
+      } finally {
+        confirmBtn.textContent = "Import and Save Candidates";
+      }
+    }
+
+    function downloadExcelTemplate() {
+      try {
+        const headers = [["First Name", "Last Name", "Email Address", "Phone Number", "PIN Code", "Registered City", "Application Status"]];
+        const sampleRows = [
+          ["VIVEK", "PATIL", "vivek.patil@gmail.com", "9876543210", "422003", "Panchavati, Nashik", "Approved"],
+          ["ANJALI", "SHINDE", "anjali.s@outlook.com", "8800112233", "422005", "CIDCO Area, Nashik", "Pending"]
+        ];
+        
+        const worksheet = XLSX.utils.aoa_to_sheet(headers.concat(sampleRows));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Import Candidates");
+        
+        // Auto column widths
+        worksheet["!cols"] = [
+          { wch: 15 }, // First Name
+          { wch: 15 }, // Last Name
+          { wch: 25 }, // Email
+          { wch: 15 }, // Phone
+          { wch: 10 }, // PIN Code
+          { wch: 25 }, // City
+          { wch: 18 }  // Status
+        ];
+        
+        XLSX.writeFile(workbook, "Sai_Engineers_Import_Template.xlsx");
+      } catch (err) {
+        alert("Failed to download template. Please check your browser connection.");
+      }
     }
 
   </script>
